@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>A Comforting Note</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Indie+Flower&display=swap');
+
+  body {
+    background-color: #2c3e50; /* Calm dark blue */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Indie Flower', cursive;
+    color: #333;
+  }
+
+  /* --- Start Screen Styles --- */
+  #start-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #2c3e50;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    transition: opacity 0.8s ease;
+  }
+
+  #start-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .start-title {
+    color: #fdfbf7;
+    font-size: 32px;
+    margin-bottom: 30px;
+    opacity: 0.9;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  }
+
+  #open-btn {
+    padding: 12px 40px;
+    font-family: 'Indie Flower', cursive;
+    font-size: 22px;
+    background-color: #fdfbf7;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    color: #2c3e50;
+    transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+    font-weight: bold;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  }
+
+  #open-btn:hover {
+    transform: scale(1.05);
+    background-color: #ecf0f1;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  }
+
+  /* --- Floating Background Quotes --- */
+  .quote-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .floating-quote {
+    position: absolute;
+    color: rgba(255, 255, 255, 0.1); /* Subtle */
+    font-size: 22px;
+    white-space: nowrap;
+    animation: floatUp linear infinite;
+    text-shadow: 0 0 5px rgba(255,255,255,0.05);
+    opacity: 0;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(110vh) rotate(-2deg); opacity: 0; }
+    20% { opacity: 0.6; }
+    80% { opacity: 0.6; }
+    100% { transform: translateY(-10vh) rotate(2deg); opacity: 0; }
+  }
+
+  /* --- The Paper --- */
+  .paper-container {
+    position: relative;
+    width: 600px; /* Wider for long text */
+    height: 80vh; /* Takes up most of the screen height */
+    perspective: 1000px;
+    z-index: 10;
+    animation: gentleFloat 6s ease-in-out infinite;
+    opacity: 0; /* Hidden initially until opened */
+  }
+
+  .paper-container.visible {
+    animation: fadeIn 2s ease-out forwards, gentleFloat 6s ease-in-out infinite;
+  }
+
+  @keyframes gentleFloat {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(0.5deg); }
+  }
+
+  .paper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background-color: #fdfbf7; /* Warm white */
+    padding: 50px;
+    box-sizing: border-box;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3), 0 5px 15px rgba(0,0,0,0.1);
+    border-radius: 3px;
+    
+    /* Lined Paper Pattern */
+    background-image: repeating-linear-gradient(transparent, transparent 31px, #a8b2bb 32px);
+    line-height: 32px;
+    
+    font-size: 20px; /* Slightly smaller font to fit more text */
+    overflow-y: auto; /* Enable scrolling */
+    scroll-behavior: smooth;
+  }
+
+  /* Custom Scrollbar Styling */
+  .paper::-webkit-scrollbar {
+    width: 8px;
+  }
+  .paper::-webkit-scrollbar-track {
+    background: transparent; 
+  }
+  .paper::-webkit-scrollbar-thumb {
+    background: #d1d8e0; 
+    border-radius: 4px;
+  }
+  .paper::-webkit-scrollbar-thumb:hover {
+    background: #a8b2bb; 
+  }
+
+  /* Pin or Tape effect at the top */
+  .paper::before {
+    content: '';
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 140px;
+    height: 40px;
+    background-color: rgba(255,255,255,0.25);
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    transform: translateX(-50%) rotate(-1deg);
+    backdrop-filter: blur(3px);
+    z-index: 20;
+    pointer-events: none; /* Let scroll work underneath if needed */
+  }
+
+  .content {
+    white-space: pre-wrap; /* Preserves handwritten structure */
+    opacity: 0.9;
+  }
+
+  @keyframes fadeIn {
+    to { opacity: 1; }
+  }
+
+  /* YouTube Player Hidden */
+  #youtube-player {
+    position: absolute;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+</style>
+</head>
+<body>
+
+<!-- Start Screen -->
+<div id="start-overlay">
+  <div class="start-title">A Letter For You</div>
+  <button id="open-btn" onclick="startLetter()">Open</button>
+</div>
+
+<!-- Background Quotes -->
+<div class="quote-container"></div>
+
+<!-- The Paper -->
+<div class="paper-container">
+  <div class="paper" id="scroll-container">
+    <div class="content" id="text-area"></div>
+  </div>
+</div>
+
+<!-- Hidden Div for YouTube Player -->
+<div id="youtube-player"></div>
+
+<script>
+  // --- CONFIGURATION ---
+  
+  // 1. MUSIC: Change this ID to any YouTube Video ID you want (Coldplay - Sparks is default).
+  const youtubeVideoId = "Ar48yzDn1QM"; 
+
+  // 2. LETTER CONTENT
+  const letter = {
+    text: `Chingu,
+
+Alam ko na mabigat para sa’yo yung mga bagay na nangyayari ngayon. May telepathy tayo, eh. And I wish na kaya kong alisin yung bigat na nararamdaman mo. Share na lang tayo.
+
+I know na napaka hypocrite ko sa mga sinasabi ko. Kasi, kapag may nag jo-joke about sayo, sinasabayan ko pa. Alam na alam ko may mga nasasabi ako na dumagdag pa sa pinapasan mo, kaya sorry. Hindi na ako magiging people pleaser, at the expense of mapapahiya ka.
+
+I know kung gaano ka ka-insecure. Tuwing nagsasabi ka sakin about sa ganyan, hindi ko alam kung paano mo pa natitiis. Sana may nagagawa ako para manlang bawasan ng kaunti, noh? Kasi minsan dinadaan pa natin sa joke. Pero ramdam ko kapag laro-laro lang, pag seryoso, pag malungkot, pag galit. Kaya tuwing ramdam ko na something’s off tina-try ko yung best para patawanin ka.
+
+Hindi ko kayang ma-imagine na ako yung nasa sapatos mo. Kasi kung ako yung na b-bully, na about insecurities pa, sa tingin ko hindi ko kakayanin. Kaya nakaka-proud na kaya mong i handle yung mga ganyang situation, kahit never mo naman dapat maranasan yon. Na a-amaze ako, dahil iniintindi mo pa sila, kahit sobra-sobra na.
+
+Gusto ko na malinaw sayo to: walang mali sayo. Kung ano man yan, yung katawan mo, yung pagkatao, wala. Walang dapat baguhin dahil lang may napansin at sinabi nila. 
+
+Ang hirap sabihin na “don’t mind them,” kasi imposible. So, sanayin mo yung sarili mo in receiving words na masakit, because you can’t change the people around you. Pero i-release mo yung mga words na yon, kasi bat mo panghahawakan?
+
+Ano naman kung pata? Masarap ang pata, noh!
+
+Sana makita ka nila kung paano kita nakikita.
+
+Ang nakikita lang nila yung ibabaw, eh. Pero, as someone na naging kasama mo na for almost a decade, nakita ko lahat ng pinagdaanan mo, lahat ng growth mo, lahat ng effort, lahat ng kaya mong ibigay sa mga taong mahalaga sayo at mahal mo. I just wish people saw even half of what I see.
+
+Minsan lang ako nagdadasal, alam mo yan.
+
+Pero lagi sa mga minsan na yon, hinihiling ko kay Lord na sana the world was a bit kinder to you. Hinihiling ko na sana i bigay ni Lord lahat ng gusto mo sa buhay.
+
+Kaya teh, yaan mo yan si Onemig. Ikaw CEO na, namumulot lang yan ng basura sa lansangan.`
+  };
+
+  const backgroundQuotes = [
+    "Breathe.",
+    "You are enough.",
+    "One step at a time.",
+    "This feeling will pass.",
+    "You are loved.",
+    "Stay strong.",
+    "Peace is coming.",
+    "I am here."
+  ];
+
+  // --- YOUTUBE API SETUP ---
+  var player;
+  var isPlayerReady = false; // Flag to track API state
+
+  function onYouTubeIframeAPIReady() {
+    player = new YT.Player('youtube-player', {
+      height: '0',
+      width: '0',
+      videoId: youtubeVideoId,
+      playerVars: {
+        'playsinline': 1,
+        'controls': 0,
+        'loop': 1,
+        'playlist': youtubeVideoId, 
+        'origin': window.location.origin
+      },
+      events: {
+        'onReady': onPlayerReady
+      }
+    });
+  }
+
+  function onPlayerReady(event) {
+    isPlayerReady = true; // Set flag once player is ready
+  }
+
+  // Load YouTube Iframe API asynchronously
+  var tag = document.createElement('script');
+  tag.src = "https://www.youtube.com/iframe_api";
+  var firstScriptTag = document.getElementsByTagName('script')[0];
+  firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+
+  // --- START LOGIC ---
+  function startLetter() {
+    const overlay = document.getElementById('start-overlay');
+    const container = document.querySelector('.paper-container');
+    
+    // Play Music (YouTube) - Attempt to play, but continue if it fails
+    try {
+        if (isPlayerReady) {
+          player.playVideo();
+          player.setVolume(30); // Set a low, background volume
+        } else {
+            console.log("Music player not ready or autoplay blocked. Continuing without audio.");
+        }
+    } catch(e) {
+        console.error("Music autoplay failed:", e);
+    }
+
+    // Hide Start Screen (This must happen regardless of music status)
+    overlay.classList.add('hidden');
+    setTimeout(() => overlay.style.display = 'none', 800);
+    
+    // Show Paper
+    container.classList.add('visible');
+    
+    // Fill text immediately
+    document.getElementById('text-area').innerText = letter.text;
+    
+    startExperience();
+  }
+
+  // --- MAIN EXPERIENCE LOGIC ---
+  function startExperience() {
+    // Start background loop
+    setInterval(createFloatingQuote, 3000);
+    // Pre-fill
+    for(let j=0; j<5; j++) setTimeout(createFloatingQuote, j * 1000);
+  }
+
+  // --- FLOATING QUOTES LOGIC ---
+  function createFloatingQuote() {
+    const container = document.querySelector('.quote-container');
+    const el = document.createElement('div');
+    el.classList.add('floating-quote');
+    el.innerText = backgroundQuotes[Math.floor(Math.random() * backgroundQuotes.length)];
+    
+    // Randomize
+    el.style.left = Math.random() * 90 + 5 + '%';
+    const duration = 15 + Math.random() * 15; // 15-30s
+    el.style.animationDuration = duration + 's';
+    el.style.fontSize = (18 + Math.random() * 10) + 'px';
+    
+    container.appendChild(el);
+    
+    // Cleanup
+    setTimeout(() => el.remove(), duration * 1000);
+  }
+
+</script>
+
+</body>
+</html>
